@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Izin Kamera</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 680px; margin: 0 auto; padding: 24px; line-height: 1.5; }
+  main { border: 1px solid #8886; border-radius: 16px; padding: 20px; }
+  h1 { font-size: 1.5rem; margin-top: 0; }
+  video { width: 100%; max-height: 65vh; background: #222; border-radius: 12px; margin-top: 16px; }
+  button { border: 0; border-radius: 10px; padding: 12px 16px; margin: 8px 8px 0 0; font-weight: 650; cursor: pointer; }
+  #start { background: #1769e0; color: white; }
+  #stop { background: #666; color: white; }
+  #status { padding: 10px 12px; background: #8882; border-radius: 10px; }
+  .small { font-size: .92rem; opacity: .85; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Simulasi Izin Kamera Android</h1>
+  <p>Halaman demo ini hanya menampilkan pratinjau kamera pada perangkat yang sedang membuka halaman. Kamera baru aktif setelah Anda menekan tombol dan menyetujui permintaan izin dari browser.</p>
+  <p><strong>Privasi:</strong> video tidak direkam, tidak diunggah, dan tidak dikirim ke server. Tutup kamera dengan tombol “Matikan kamera”.</p>
+  <button id="start">Izinkan & nyalakan kamera</button>
+  <button id="stop" disabled>Matikan kamera</button>
+  <p id="status" role="status" aria-live="polite">Status: kamera belum diaktifkan.</p>
+  <video id="preview" autoplay playsinline muted hidden></video>
+  <p class="small">Catatan: akses kamera biasanya memerlukan HTTPS atau alamat localhost. Jika file dibuka langsung dan browser menolak izin, unggah file ini ke hosting HTTPS milik Anda.</p>
+</main>
+<script>
+(() => {
+  const start = document.getElementById('start');
+  const stop = document.getElementById('stop');
+  const video = document.getElementById('preview');
+  const status = document.getElementById('status');
+  let stream = null;
+
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    video.hidden = true;
+    start.disabled = false;
+    stop.disabled = true;
+    status.textContent = 'Status: kamera dimatikan.';
+  }
+
+  start.addEventListener('click', async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status.textContent = 'Browser tidak mendukung akses kamera atau halaman tidak dibuka melalui HTTPS.';
+      return;
+    }
+    try {
+      status.textContent = 'Menunggu persetujuan izin kamera dari browser…';
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false
+      });
+      video.srcObject = stream;
+      video.hidden = false;
+      start.disabled = true;
+      stop.disabled = false;
+      status.textContent = 'Status: kamera aktif di perangkat ini. Tidak ada video yang dikirim atau disimpan.';
+    } catch (err) {
+      status.textContent = 'Kamera tidak diaktifkan: ' + (err.name === 'NotAllowedError' ? 'izin ditolak.' : err.message);
+      stopCamera();
+    }
+  });
+
+  stop.addEventListener('click', stopCamera);
+  window.addEventListener('pagehide', stopCamera);
+})();
+</script>
+</body>
+</html>
